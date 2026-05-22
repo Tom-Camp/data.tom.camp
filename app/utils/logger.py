@@ -90,6 +90,7 @@ def setup_logging(
         "sqlalchemy.engine",
         "sqlalchemy.pool",
         "sqlalchemy.dialects",
+        "watchfiles",
     ):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 

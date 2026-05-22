@@ -10,7 +10,7 @@ requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.14.0",
     "asyncpg>=0.31.0",
-    "fastapi>=0.131.0",
+    "fastapi[standard]>=0.131.0",
     "loguru>=0.7.3",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.13.1",
@@ -41,3 +41,8 @@ addopts = "-q"
 
 [tool.bandit]
 exclude_dirs = ["tests"]
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version = "0.1.1"
+tag_format = "$version"
