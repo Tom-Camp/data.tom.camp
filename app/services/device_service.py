@@ -1,9 +1,9 @@
-from typing import Sequence
+from collections.abc import Sequence
 from uuid import UUID
 
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.exceptions import NotFoundError
 from app.models.device import Device
@@ -11,7 +11,6 @@ from app.schemas.device_schema import DeviceCreate, DeviceUpdate
 
 
 class DeviceService:
-
     def __init__(self, session: AsyncSession):
         self._db = session
 
@@ -85,7 +84,7 @@ class DeviceService:
         :return: Sequence of Device objects.
         """
         statement = (
-            select(Device).order_by(Device.created_date).offset(skip).limit(limit)
-        )  # type: ignore[arg-type]
+            select(Device).order_by(col(Device.created_date)).offset(skip).limit(limit)
+        )
         result = await self._db.execute(statement)
         return result.scalars().all()

@@ -6,7 +6,6 @@ from app.models.device import Device
 
 
 class TestDevice:
-
     def test_create_device(self, client: TestClient, admin_headers: dict):
         """Creating a device should return 201 and the device data."""
         payload = {

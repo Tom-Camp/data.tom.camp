@@ -4,7 +4,6 @@ from app.models.device import Device
 
 
 class TestData:
-
     def test_add_data(
         self, client: TestClient, admin_headers: dict, default_devices: list[Device]
     ):

@@ -8,10 +8,10 @@ from sqlmodel import Field, Relationship
 from app.models.base import ModelBase
 
 if TYPE_CHECKING:
-    from app.models.device import Device  # noqa: F401
+    from app.models.device import Device
 
 
-class ApiKey(ModelBase, table=True):  # type: ignore
+class ApiKey(ModelBase, table=True):
     key_hash: str = Field(
         sa_column=sa.Column(sa.String(128), nullable=False, unique=True)
     )
@@ -30,4 +30,4 @@ class ApiKey(ModelBase, table=True):  # type: ignore
             unique=True,
         )
     )
-    device: "Device" = Relationship(back_populates="api_key")
+    device: Device = Relationship(back_populates="api_key")

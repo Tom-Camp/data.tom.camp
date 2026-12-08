@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
-from typing import Any, Literal, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any, Literal
 from uuid import UUID
 
 from loguru import logger
@@ -12,7 +13,6 @@ from app.models.device import Device, DeviceData
 
 
 class DataService:
-
     def __init__(self, session: AsyncSession):
         self._db = session
 
@@ -26,7 +26,7 @@ class DataService:
         device_data = DeviceData(data=data_in, device_id=api_key.device_id)
         self._db.add(device_data)
 
-        api_key.last_used_at = datetime.now(timezone.utc)
+        api_key.last_used_at = datetime.now(UTC)
         self._db.add(api_key)
 
         await self._db.commit()

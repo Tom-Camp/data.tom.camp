@@ -9,25 +9,25 @@ from sqlmodel import Field, Relationship
 from app.models.base import ModelBase
 
 if TYPE_CHECKING:
-    from app.models.api_key import ApiKey  # noqa: F401
+    from app.models.api_key import ApiKey
 
 JSONType = JSON().with_variant(JSONB(), "postgresql")
 
 
-class Device(ModelBase, table=True):  # type: ignore
+class Device(ModelBase, table=True):
     name: str = Field(..., max_length=255, unique=True)
     description: str | None = Field(default=None, max_length=1024)
     notes: dict[str, Any] = Field(
         default_factory=dict,
         sa_column=sa.Column(JSONType, nullable=False),
     )
-    api_key: "ApiKey" = Relationship(
+    api_key: ApiKey = Relationship(
         back_populates="device"
     )  # nullable; SQLAlchemy resolves string annotations as class names so union syntax cannot be used here
-    data: list["DeviceData"] = Relationship(back_populates="device")
+    data: list[DeviceData] = Relationship(back_populates="device")
 
 
-class DeviceData(ModelBase, table=True):  # type: ignore
+class DeviceData(ModelBase, table=True):
     data: dict[str, Any] = Field(
         default_factory=dict,
         sa_column=sa.Column(JSONType, nullable=False),
@@ -39,4 +39,4 @@ class DeviceData(ModelBase, table=True):  # type: ignore
             nullable=False,
         )
     )
-    device: "Device" = Relationship(back_populates="data")
+    device: Device = Relationship(back_populates="data")
