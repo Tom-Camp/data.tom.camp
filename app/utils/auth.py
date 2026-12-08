@@ -63,7 +63,7 @@ async def verify_api_key(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid API key",
-        )
+        ) from None
 
     if (
         not secrets.compare_digest(hash_api_key(raw_key), api_key.key_hash)
