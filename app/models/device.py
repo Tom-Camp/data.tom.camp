@@ -1,5 +1,5 @@
 import uuid
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 import sqlalchemy as sa
 from sqlalchemy import JSON
@@ -21,9 +21,7 @@ class Device(ModelBase, table=True):
         default_factory=dict,
         sa_column=sa.Column(JSONType, nullable=False),
     )
-    api_key: ApiKey = Relationship(
-        back_populates="device"
-    )  # nullable; SQLAlchemy resolves string annotations as class names so union syntax cannot be used here
+    api_key: Optional[ApiKey] = Relationship(back_populates="device")  # noqa: UP045
     data: list[DeviceData] = Relationship(back_populates="device")
 
 
