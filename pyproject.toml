@@ -61,5 +61,11 @@ exclude_dirs = ["tests"]
 
 [tool.commitizen]
 name = "cz_conventional_commits"
-version = "0.1.2"
-tag_format = "$version"
+tag_format = "v$version"
+legacy_tag_formats = ["$version"]
+version_scheme = "semver"
+version_provider = "uv"
+update_changelog_on_bump = true
+annotated_tag = true
+gpg_sign = true
+
