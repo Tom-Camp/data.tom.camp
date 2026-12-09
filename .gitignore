@@ -16,3 +16,6 @@ scripts/backup.env
 logs
 .coverage
 CLAUDE.md
+
+# JetBrains IDE settings
+.idea/
