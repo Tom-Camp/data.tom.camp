@@ -1,5 +1,4 @@
 class TestMain:
-
     def test_root_redirects(self, client):
         """The root endpoint should redirect to /docs."""
         response = client.get("/", follow_redirects=False)

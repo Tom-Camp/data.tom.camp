@@ -36,6 +36,6 @@ async def dispose_engine() -> None:
     await engine.dispose()
 
 
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
+async def get_session() -> AsyncGenerator[AsyncSession]:
     async with AsyncSessionFactory() as session:
         yield session

@@ -10,7 +10,7 @@ import argparse
 import asyncio
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -23,12 +23,12 @@ from app.utils.config import settings
 def parse_dt(value: str) -> datetime:
     dt = datetime.fromisoformat(value)
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt
 
 
 async def migrate(file: Path, dry_run: bool) -> None:
-    raw = json.loads(file.read_text())
+    raw = json.loads(await asyncio.to_thread(file.read_text))
 
     engine = create_async_engine(settings.async_database_url, echo=False)
     session_factory = async_sessionmaker(

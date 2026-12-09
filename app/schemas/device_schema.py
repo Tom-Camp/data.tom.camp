@@ -17,7 +17,7 @@ class DeviceUpdate(BaseModel):
     notes: dict[str, Any] | None = None
 
     @model_validator(mode="after")
-    def require_at_least_one_field(self) -> "DeviceUpdate":
+    def require_at_least_one_field(self) -> DeviceUpdate:
         if all(v is None for v in (self.name, self.description, self.notes)):
             raise ValueError("At least one field must be provided")
         return self

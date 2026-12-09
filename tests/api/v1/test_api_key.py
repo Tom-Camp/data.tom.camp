@@ -14,7 +14,6 @@ def is_valid_uuid(value: str, version: int = 4) -> bool:
 
 
 class TestApiKey:
-
     def test_create_api_key(
         self, client: TestClient, admin_headers: dict, default_devices: list[Device]
     ):

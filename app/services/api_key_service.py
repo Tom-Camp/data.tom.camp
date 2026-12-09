@@ -3,6 +3,7 @@ from uuid import UUID
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import col
 
 from app.exceptions import ConflictError, NotFoundError
 from app.models.api_key import ApiKey
@@ -11,7 +12,6 @@ from app.schemas.api_key_schema import ApiKeyCreate
 
 
 class ApiKeyService:
-
     def __init__(self, session: AsyncSession):
         self._db = session
 
@@ -28,7 +28,7 @@ class ApiKeyService:
             raise NotFoundError(f"Device {device_key.device_id} not found")
 
         existing = await self._db.execute(
-            select(ApiKey).where(ApiKey.device_id == device_key.device_id)
+            select(ApiKey).where(col(ApiKey.device_id) == device_key.device_id)
         )
         if existing.scalars().one_or_none() is not None:
             raise ConflictError(f"Device {device_key.device_id} already has an API key")
@@ -48,7 +48,7 @@ class ApiKeyService:
         :param device_id: The ID of the device to retrieve the API key for.
         :return: ApiKey object; models.api_key.ApiKey
         """
-        statement = select(ApiKey).where(ApiKey.device_id == device_id)
+        statement = select(ApiKey).where(col(ApiKey.device_id) == device_id)
         result = await self._db.execute(statement)
         key = result.scalars().one_or_none()
 

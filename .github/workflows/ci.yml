@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  # Pushes to main are tested by docker-publish.yml, which calls this workflow before it
+  # publishes the image, so main is left out here to avoid running the suite twice.
+  push:
+    branches: [develop]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Settings() needs these at import time and CI has no .env. They are placeholders:
+    # tests use in-memory SQLite (tests/conftest.py) and reach no outside service.
+    env:
+      ADMIN_SECRET_KEY: ci-admin-secret
+      HASH_SALT: ci-hash-salt
+      POSTGRES_DB: ci
+      POSTGRES_HOST: localhost
+      POSTGRES_PASS: ci
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Python version comes from .python-version.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      # Same checks the pre-commit hooks run locally, which can be skipped.
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy .
+      - run: uv run pytest --cov=app --cov-report=term-missing
