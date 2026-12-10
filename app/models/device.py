@@ -21,6 +21,8 @@ class Device(ModelBase, table=True):
         default_factory=dict,
         sa_column=sa.Column(JSONType, nullable=False),
     )
+    # Keep Optional["ApiKey"]: ApiKey isn't imported at runtime, so SQLAlchemy can't
+    # resolve `ApiKey | None`, and the unquoted form crashes on Python 3.14.2.
     api_key: Optional["ApiKey"] = Relationship(back_populates="device")  # noqa: UP037, UP045
     data: list[DeviceData] = Relationship(back_populates="device")
 
