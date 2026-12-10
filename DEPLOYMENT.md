@@ -6,7 +6,7 @@
 - **Database**: PostgreSQL running on the same host
 - **Reverse proxy**: Nginx → Uvicorn (2 workers)
 - **Container registry**: Docker Hub (`t0mc4mp/data.tom.camp`)
-- **CI**: GitHub Actions builds and pushes the image on every push to `main`
+- **CI**: GitHub Actions builds the image on every push to `main`, checks that it can import the app, then pushes it
 
 ---
 
