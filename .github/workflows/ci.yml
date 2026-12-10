@@ -39,7 +39,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      # Same checks the pre-commit hooks run locally, which can be skipped.
+      # Same checks the prek git hooks run locally, which can be skipped.
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run mypy .
