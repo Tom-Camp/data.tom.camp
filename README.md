@@ -80,7 +80,12 @@ Host: your-app-domain.com
 Content-Type: application/json
 X-Device-ID: your_device_id
 X-API-Key: your_api_key
+
+{"temperature": 22.5, "humidity": 60}
 ```
+
+The body is the reading itself, not wrapped in another object: it is stored exactly as sent, and
+read back as the `data` field of each entry.
 
 ## Contributors
 
