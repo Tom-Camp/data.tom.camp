@@ -1,3 +1,9 @@
+## v0.2.1 (2026-12-09)
+
+### Fix
+
+- **models**: quote ApiKey in the optional Device.api_key annotation
+
 ## v0.2.0 (2026-12-09)
 
 ### Fix

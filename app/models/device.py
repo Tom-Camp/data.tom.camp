@@ -21,7 +21,7 @@ class Device(ModelBase, table=True):
         default_factory=dict,
         sa_column=sa.Column(JSONType, nullable=False),
     )
-    api_key: Optional[ApiKey] = Relationship(back_populates="device")  # noqa: UP045
+    api_key: Optional["ApiKey"] = Relationship(back_populates="device")  # noqa: UP037, UP045
     data: list[DeviceData] = Relationship(back_populates="device")
 
 
