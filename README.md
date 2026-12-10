@@ -25,6 +25,15 @@ cd data.tom.camp
 uv sync
 ```
 
+Install the git hooks, which run with [prek](https://prek.j178.dev), a faster drop-in replacement for pre-commit:
+
+```bash
+uv run prek install
+uv run prek run --all-files  # optional: run every hook against the whole repo
+```
+
+If hooks were already installed by pre-commit, replace them with `uv run prek install --overwrite`.
+
 Copy the `.env.example` file to `.env`; and update the environment variables:
 
 ```env
@@ -81,4 +90,3 @@ X-API-Key: your_api_key
 
 This project is licensed under the Aferro General Public License v3.0 (AGPL-3.0). See the [LICENSE](LICENSE)
 file for details.
-
