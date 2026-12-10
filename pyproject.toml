@@ -1,6 +1,6 @@
 [project]
 name = "data-tom-camp"
-version = "0.2.0"
+version = "0.2.1"
 description = "A FastAPI application for managing data related to Tom.Camp."
 authors = [
     { name = "Tom Camp", email = "tomcamp@protonmail.ch" },
