@@ -20,16 +20,7 @@ jobs:
     name: Lint, typecheck, test
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Settings() needs these at import time and CI has no .env. They are placeholders:
-    # tests use in-memory SQLite (tests/conftest.py) and reach no outside service.
-    env:
-      ADMIN_SECRET_KEY: ci-admin-secret
-      HASH_SALT: ci-hash-salt
-      POSTGRES_DB: ci
-      POSTGRES_HOST: localhost
-      POSTGRES_PASS: ci
-      POSTGRES_PORT: "5432"
-      POSTGRES_USER: ci
+    # No env block: tests/conftest.py sets every setting before the app is imported.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,7 +34,7 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run mypy .
-      - run: uv run pytest --cov=app --cov-report=term-missing
+      - run: uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=95
 
   image:
     name: Build and check image

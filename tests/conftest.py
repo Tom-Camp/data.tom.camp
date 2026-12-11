@@ -1,15 +1,53 @@
-import pytest
-import pytest_asyncio
-from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel
+import os
 
-from app.models.device import Device, DeviceData
+# ── 1. Pin every setting BEFORE anything imports app.utils.config ────────────
+# Settings() is built at import time and reads .env, so without this the suite
+# depends on the developer's local config (e.g. HASH_ALGORITHM, LOG_NAME). Real
+# environment variables take precedence over .env, and every Settings field is set
+# here, so .env has no effect. Assignment, not setdefault: the shell must not leak
+# in either. The values are placeholders; tests reach no outside service.
+TEST_SETTINGS = {
+    "ADMIN_SECRET_KEY": "test-admin-secret",
+    "APP_NAME": "Tom.Camp.Api.Test",
+    "CORS_ORIGINS": "[]",
+    "ENVIRONMENT": "test",
+    "HASH_ALGORITHM": "blake2b",
+    "HASH_SALT": "test-hash-salt",
+    "LOG_JSON_FORMAT": "false",
+    "LOG_LEVEL": "WARNING",
+    "LOG_NAME": "",  # no file sink: don't write logs/app.log
+    "POSTGRES_DB": "test",
+    "POSTGRES_HOST": "localhost",
+    "POSTGRES_PASS": "test",
+    "POSTGRES_PORT": "5432",
+    "POSTGRES_USER": "test",
+}
+os.environ.update(TEST_SETTINGS)
 
-# ── 1. Patch the engine BEFORE importing anything from your app ──────────────
-from app.utils import database
-from app.utils.config import settings
+from datetime import UTC, datetime, timedelta  # noqa: E402
+
+import pytest  # noqa: E402
+import pytest_asyncio  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import event  # noqa: E402
+from sqlalchemy.ext.asyncio import (  # noqa: E402
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.pool import StaticPool  # noqa: E402
+from sqlmodel import SQLModel  # noqa: E402
+
+from app.models.device import Device, DeviceData  # noqa: E402
+
+# ── 2. Patch the engine BEFORE importing app.main ────────────────────────────
+from app.utils import database  # noqa: E402
+from app.utils.config import Settings, settings  # noqa: E402
+
+# Fail loudly if a new setting is added without a test value, as it would
+# otherwise be read from .env again.
+_unpinned = set(Settings.model_fields) - set(TEST_SETTINGS)
+assert not _unpinned, f"Add these settings to TEST_SETTINGS: {sorted(_unpinned)}"
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"  # async SQLite in-memory
 
@@ -24,6 +62,15 @@ TestingSessionLocal = async_sessionmaker(
     class_=AsyncSession,
     expire_on_commit=False,
 )
+
+
+@event.listens_for(test_engine.sync_engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+    """SQLite ignores foreign keys unless asked; enforce them like Postgres does."""
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
 
 database.engine = test_engine
 database.AsyncSessionFactory = TestingSessionLocal
@@ -111,18 +158,23 @@ async def device_with_data(db_session: AsyncSession):
     await db_session.commit()
     await db_session.refresh(device)
 
+    # Explicit, distinct timestamps (oldest first) so ordering can be asserted.
+    base = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     data_entry = [
         DeviceData(
             device_id=device.id,
             data={"temperature": 22.5, "humidity": 60},
+            created_date=base,
         ),
         DeviceData(
             device_id=device.id,
             data={"temperature": 30.1, "humidity": 70},
+            created_date=base + timedelta(minutes=1),
         ),
         DeviceData(
             device_id=device.id,
             data={"temperature": 20.1, "humidity": 80},
+            created_date=base + timedelta(minutes=2),
         ),
     ]
     for data in data_entry:
@@ -133,3 +185,18 @@ async def device_with_data(db_session: AsyncSession):
     await db_session.refresh(device)
 
     yield device
+
+
+@pytest.fixture(scope="function")
+def device_key_headers(
+    client: TestClient, admin_headers: dict, default_devices: list[Device]
+) -> dict[str, str]:
+    """Create an API key for the first default device and return its auth headers."""
+    response = client.post(
+        f"/api/v1/keys/{default_devices[0].id}", headers=admin_headers
+    )
+    assert response.status_code == 201
+    return {
+        "X-API-Key": response.json()["api_key"],
+        "X-Device-Id": str(default_devices[0].id),
+    }

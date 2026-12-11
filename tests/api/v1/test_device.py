@@ -1,8 +1,19 @@
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
-from app.models.device import Device
+from app.models.api_key import ApiKey
+from app.models.device import Device, DeviceData
+
+# Device delete with children hits the ORM nulling device_id instead of letting the
+# DB cascade run. strict=True turns the fix into an XPASS failure: drop the marker.
+cascade_bug = pytest.mark.xfail(
+    strict=True, reason="#74: deleting a device with data or an API key returns 409"
+)
 
 
 class TestDevice:
@@ -96,6 +107,41 @@ class TestDevice:
         )
         assert response.status_code == 404
 
+    @cascade_bug
+    async def test_delete_device_with_data(
+        self,
+        client: TestClient,
+        admin_headers: dict,
+        db_session: AsyncSession,
+        device_with_data: Device,
+    ):
+        """Deleting a device should cascade to its data entries."""
+        response = client.delete(
+            f"/api/v1/devices/{device_with_data.id}", headers=admin_headers
+        )
+        assert response.status_code == 204
+
+        statement = select(func.count()).where(
+            DeviceData.device_id == device_with_data.id
+        )
+        assert (await db_session.execute(statement)).scalar_one() == 0
+
+    @cascade_bug
+    async def test_delete_device_with_api_key(
+        self,
+        client: TestClient,
+        admin_headers: dict,
+        db_session: AsyncSession,
+        device_key_headers: dict,
+    ):
+        """Deleting a device should cascade to its API key."""
+        device_id = device_key_headers["X-Device-Id"]
+        response = client.delete(f"/api/v1/devices/{device_id}", headers=admin_headers)
+        assert response.status_code == 204
+
+        statement = select(func.count()).where(ApiKey.device_id == UUID(device_id))
+        assert (await db_session.execute(statement)).scalar_one() == 0
+
     def test_delete_device_non_admin(
         self, client: TestClient, default_devices: list[Device]
     ):
@@ -131,6 +177,26 @@ class TestDevice:
         client.post("/api/v1/devices/", headers=admin_headers, json=payload)
         response = client.post("/api/v1/devices/", headers=admin_headers, json=payload)
         assert response.status_code == 409
+
+    def test_update_device_duplicate_name(
+        self, client: TestClient, admin_headers: dict, default_devices: list[Device]
+    ):
+        """Renaming a device to another device's name should return 409."""
+        response = client.put(
+            f"/api/v1/devices/{default_devices[0].id}",
+            headers=admin_headers,
+            json={"name": default_devices[1].name},
+        )
+        assert response.status_code == 409
+
+    def test_wrong_admin_secret(self, client: TestClient):
+        """A wrong admin secret, not just a missing one, should return 403."""
+        response = client.post(
+            "/api/v1/devices/",
+            headers={"X-Admin-Secret": "not-the-admin-secret"},
+            json={"name": "Wrong Secret Device"},
+        )
+        assert response.status_code == 403
 
     def test_update_device_empty_body(
         self, client: TestClient, admin_headers: dict, default_devices: list[Device]
