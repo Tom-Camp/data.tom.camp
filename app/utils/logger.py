@@ -66,7 +66,7 @@ def setup_logging(
             level=level,
             colorize=True,
             backtrace=True,
-            diagnose=True,
+            diagnose=False,
         )
 
     if log_file:
