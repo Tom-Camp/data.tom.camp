@@ -10,3 +10,13 @@ docker run --rm \
   -e POSTGRES_PORT=5432 -e POSTGRES_USER=ci \
   --entrypoint uv "$1" \
   run --frozen --no-dev python -c "import sys, app.main; print('Imported app.main on Python', sys.version)"
+
+# Fail if a local env file (secrets) was copied into the image; see .dockerignore.
+env_files=$(docker run --rm --entrypoint find "$1" /app -path /app/.venv -prune -o \
+  \( -name '.env' -o -name '*.env' -o -name '.env.*' \) ! -name '.env.example' -print)
+if [ -n "$env_files" ]; then
+  echo "Image contains env files that may hold secrets:" >&2
+  echo "$env_files" >&2
+  exit 1
+fi
+echo "No env files in /app"

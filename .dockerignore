@@ -1,4 +1,27 @@
+# Python and virtual environments
 .venv
 __pycache__
 *.pyc
+
+# Secrets: never copy local env files into the image
+.env
+*.env
+.env.*
+!.env.example
+scripts/backup.env
+
+# Local state, caches and tooling
 .git
+.github
+.idea
+.vscode
+.claude
+.mcp.json
+logs
+.coverage
+.mypy_cache
+.ruff_cache
+.pytest_cache
+
+# Not needed at runtime
+tests
